@@ -132,9 +132,13 @@ Or use an online random string generator (at least 32 characters).
 
 1. Click "Create Web Service"
 2. Wait for deployment to complete (2-5 minutes)
-3. Copy your backend URL (e.g., `https://your-app.onrender.com`)
+3. **Copy your backend URL** (e.g., `https://your-app.onrender.com`)
+   - **Save this URL** - you'll need it for the frontend configuration!
+   - The URL will be shown in the dashboard after deployment
 
 **Note:** Render free tier sleeps after 15 minutes of inactivity. The first request after sleep may take 30-60 seconds.
+
+**Next Step:** After copying your backend URL, continue to Step 3 (Frontend Deployment) and use this URL when setting `VITE_API_URL`.
 
 ### 2A.6 Configure Domain (Optional)
 
@@ -184,23 +188,64 @@ Render's file system is ephemeral. For production, consider:
 
 Go to **Settings** → **Environment Variables** and add:
 
-```env
-VITE_API_URL=https://your-backend-url.railway.app/api
+**Key:** `VITE_API_URL`  
+**Value:** `https://your-backend-url.onrender.com/api` (or `.railway.app/api`)
+
+**Important:**
+- Replace with your actual backend URL from Render or Railway
+- Must include `/api` at the end
+- Use `https://` (not `http://`)
+- No trailing slash after `/api`
+
+**Example values:**
+```
+✅ Correct: https://bake-pro-backend.onrender.com/api
+✅ Correct: https://your-app.railway.app/api
+❌ Wrong: https://bake-pro-backend.onrender.com (missing /api)
+❌ Wrong: https://bake-pro-backend.onrender.com/api/ (trailing slash)
 ```
 
-Replace with your actual Railway backend URL.
+Select environments: Production (required), Preview (optional), Development (optional)
+
+**How to get your backend URL:**
+- **Render:** Dashboard → Your Service → Copy the URL
+- **Railway:** Dashboard → Your Service → Settings → Domains → Copy public URL
 
 ### 3.4 Deploy Frontend
 
 1. Click "Deploy"
-2. Wait for deployment to complete
-3. Copy your frontend URL (e.g., `https://bake-pro.vercel.app`)
+2. Wait for deployment to complete (1-2 minutes)
+3. **Copy your frontend URL** (e.g., `https://bake-pro.vercel.app`)
+   - **Save this URL** - you'll need it for backend CORS configuration!
+   - The URL will be shown after deployment completes
+
+**Note:** If you added environment variables after creating the project, you may need to redeploy:
+- Go to **Deployments** tab
+- Click the three dots (⋯) next to latest deployment
+- Select **Redeploy**
 
 ### 3.5 Update Backend CORS
 
-1. Go back to Railway backend settings
-2. Update `FRONTEND_URL` environment variable to your Vercel URL
-3. Redeploy backend
+After deploying frontend, you need to tell your backend to accept requests from Vercel:
+
+1. **Go to your backend hosting** (Render or Railway dashboard)
+2. **Navigate to Environment Variables**
+3. **Add or update** `FRONTEND_URL` variable:
+   - **Key:** `FRONTEND_URL`
+   - **Value:** `https://your-frontend.vercel.app` (your Vercel frontend URL)
+   - Use your actual Vercel deployment URL (e.g., `https://bake-pro.vercel.app`)
+4. **Save** the environment variable
+5. **Redeploy** your backend service (Render/Railway will usually redeploy automatically)
+
+**Why this is needed:**
+- Your backend CORS configuration needs to allow requests from your Vercel domain
+- This prevents CORS (Cross-Origin Resource Sharing) errors
+- The backend code checks `process.env.FRONTEND_URL` to allow requests from the frontend
+
+**Verify it worked:**
+- Try logging in or making an API call from your Vercel frontend
+- Check browser console for CORS errors (should be none)
+- If you see CORS errors, double-check the `FRONTEND_URL` value matches your Vercel URL exactly
 
 ## Step 2B: Backend Deployment (Railway - Alternative)
 
@@ -380,6 +425,55 @@ Create `netlify.toml` in client directory:
 2. Verify all dependencies are in `package.json`
 3. Check Node.js version compatibility
 4. Verify environment variables are set
+
+### Vercel DEPLOYMENT_NOT_FOUND Error
+
+**Cause**: This error occurs when Vercel cannot find a deployment, typically due to:
+- Deployment was deleted or never created
+- Accessing incorrect deployment URL
+- Project configuration mismatch
+- Trying to deploy backend to Vercel (backend should go to Render/Railway)
+
+**Solution**:
+
+1. **Verify Deployment Configuration**:
+   - ✅ Frontend (`client/`) should have `vercel.json`
+   - ❌ Backend (`server/`) should NOT have `vercel.json` (delete it if it exists)
+   - Only deploy frontend to Vercel, backend goes to Render/Railway
+
+2. **Check Vercel Dashboard**:
+   - Go to https://vercel.com/dashboard
+   - Verify project exists
+   - Check deployment history
+   - Ensure Root Directory is set to `client` (not root or `server`)
+
+3. **Proper Deployment Steps**:
+   ```bash
+   # For frontend (Vercel)
+   cd client
+   vercel
+   
+   # For backend (Render/Railway) - see Step 2A or 2B above
+   ```
+
+4. **If Project Doesn't Exist**:
+   - Import repository in Vercel dashboard
+   - Set Root Directory to `client`
+   - Configure build settings (Framework: Vite, Output: dist)
+   - Deploy
+
+5. **If Deployment Was Deleted**:
+   - Create new deployment via dashboard or CLI
+   - Ensure proper project linking: `vercel link` (if using CLI)
+
+**Prevention**: Always remember:
+- Frontend → Vercel (static/serverless)
+- Backend → Render/Railway (long-running server)
+- Keep `vercel.json` only in `client/` directory
+
+See `FIX_VERCEL_DEPLOYMENT_ERROR.md` for detailed explanation.
+
+**For detailed instructions on linking frontend to backend, see `LINK_FRONTEND_TO_BACKEND.md`**
 
 ## Cost Summary
 

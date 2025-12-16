@@ -12,15 +12,32 @@ const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
 
+const { Pool } = require('pg');
+
 const pool = new Pool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 5432,
-  database: process.env.DB_NAME || 'postgres',
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
-  family: 4, // 🔥 FORCE IPv4 (this fixes ENETUNREACH)
+  connectionString: process.env.DATABASE_URL,
+
+  // Supabase requires SSL
+  ssl: {
+    rejectUnauthorized: false,
+  },
+
+  // 🔥 REQUIRED for Render
+  family: 4,
 });
+
+module.exports = pool;
+
+
+//const pool = new Pool({
+//  host: process.env.DB_HOST,
+//  port: process.env.DB_PORT || 5432,
+//  database: process.env.DB_NAME || 'postgres',
+//  user: process.env.DB_USER,
+//  password: process.env.DB_PASSWORD,
+//  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+//  family: 4, // 🔥 FORCE IPv4 (this fixes ENETUNREACH)
+//});
 
 async function initDatabase() {
   try {

@@ -19,6 +19,7 @@ const pool = new Pool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  family: 4, // 🔥 FORCE IPv4 (this fixes ENETUNREACH)
 });
 
 async function initDatabase() {
